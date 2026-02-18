@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>天天抽天天送🧧新年迎財神抽福袋</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #D4B2A7; --bg: #FDF8F5; --text: #5A5A5A; --accent: #C08E8E; --gold: #FFD700; }
+        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background-color: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; overflow: hidden; }
+        
+        .card { background: white; width: 92%; max-width: 380px; padding: 20px 15px; border-radius: 30px; box-shadow: 0 15px 35px rgba(212, 178, 167, 0.2); text-align: center; position: relative; z-index: 10; margin: auto; }
+        .logo { font-size: 24px; font-weight: bold; color: var(--primary); margin-bottom: 8px; letter-spacing: 2px; }
+        .subtitle { font-size: 14px; color: var(--accent); margin-bottom: 28px; font-weight: bold; line-height: 1.5; }
+
+        /* 增強版閃爍光暈 */
+        .wheel-container { width: 255px; height: 255px; margin: 0 auto 25px; position: relative; }
+        .spinning-glow { animation: hyperPulse 0.2s infinite alternate; }
+        @keyframes hyperPulse { 
+            0% { box-shadow: 0 0 15px var(--gold), 0 0 30px #FF4500; transform: scale(1); } 
+            100% { box-shadow: 0 0 45px #FFD700, 0 0 80px #FF1493; transform: scale(1.06); } 
+        }
+
+        #wheelCanvas { width: 100%; height: 100%; transition: transform 4s cubic-bezier(0.1, 0, 0.1, 1); border-radius: 50%; border: 6px solid #F2E3DE; }
+        .wheel-pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 32px solid #E63946; z-index: 10; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); }
+
+        .result-area { display: none; animation: slideUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 100%; }
+        .congrats-title { font-size: 22px; font-weight: bold; color: #E63946; margin-bottom: 10px; animation: superBounce 0.5s infinite alternate; }
+        #product-img { width: 100%; height: auto; max-height: 230px; object-fit: contain; border-radius: 15px; margin-bottom: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        #product-name { font-size: 19px; font-weight: bold; margin-bottom: 10px; color: var(--text); }
+
+        .btn { background-color: var(--primary); color: white; border: none; padding: 15px 0; border-radius: 50px; font-size: 18px; width: 220px; font-weight: bold; cursor: pointer; box-shadow: 0 6px 20px rgba(212,178,167,0.5); transition: all 0.2s; }
+        .btn:hover { background-color: var(--accent); }
+        .btn:active { transform: scale(0.9); }
+        
+        .coupon-area { margin-top: 10px; background: #FFF9F8; padding: 15px; border-radius: 20px; border: 3px dashed var(--accent); }
+        #countdown { font-size: 28px; font-weight: bold; color: var(--accent); margin-bottom: 10px; text-shadow: 1px 1px 0 #fff; }
+        .final-btn { display: inline-block; background: linear-gradient(135deg, #C08E8E, #D4B2A7); color: white; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: bold; font-size: 16px; width: 88%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(50px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes superBounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-10px) scale(1.1); } }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">天天抽天天送</div>
+        <div class="subtitle">新年迎財神抽🧧福袋<br>🔜試試你的好手氣</div>
+        
+        <div class="wheel-container" id="wheelBox">
+            <div class="wheel-pointer"></div>
+            <canvas id="wheelCanvas" width="560" height="560"></canvas>
+        </div>
+
+        <div class="result-area" id="resultBox">
+            <div class="congrats-title">🎊 恭喜您中獎了 🎊</div>
+            <img id="product-img" src="" alt="產品圖">
+            <div id="product-name"></div>
+            <div class="coupon-area" id="coupon">
+                <div style="font-size: 13px; font-weight: bold; margin-bottom:5px;">💰 財神爺降臨！領取倒數：</div>
+                <div id="countdown">48:00:00</div>
+                <a href="#" class="final-btn" id="finalLink">🧧 立即點我領取福袋 🧨</a>
+            </div>
+        </div>
+
+        <button class="btn" id="mainBtn" onclick="startSpin()">START</button>
+    </div>
+
+    <script>
+        const colors = ["#D4B2A7", "#F2E3DE", "#E8D3CE", "#C08E8E", "#FDF8F5"];
+        const items = [
+            { n: "原植•洗髮露", i: "1Zf1ZBgeGnBX6hDnBM-7MxMuWFcnTKTJk", l: "https://www.praus.com.tw/get_coupon/699494c17b9eca00149ea1b3" },
+            { n: "原植•沐浴精華油", i: "1cfFAPb8nFInUXTzgwv-AWeRgQDtVtO3H", l: "https://www.praus.com.tw/get_coupon/69949623f3089fb0bec1e6b5" },
+            { n: "冷壓甜杏仁油", i: "1LSCw7s8oRHLJaX6CNkoPT_vOQRA3LHrI", l: "https://www.praus.com.tw/get_coupon/6994969884df6e8660563873" },
+            { n: "原植•清爽柔膚乳", i: "14pnJBuqWnhpaHRI55VQ8A8uXBMgl6Y1G", l: "https://www.praus.com.tw/get_coupon/699497205efeda0010cb590d" },
+            { n: "原植•滋養修護霜", i: "1KE4cNda22RrdpRdVyXrs9NGOHiP0J0PW", l: "https://www.praus.com.tw/get_coupon/699497879823cc00185611dd" }
+        ];
+
+        const getImageUrl = (id) => `https://lh3.googleusercontent.com/d/${id}`;
+        let isSpinning = false;
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const centerX = 280; const centerY = 280; const radius = 260;
+        const sliceAngle = (Math.PI * 2) / items.length;
+
+        function drawWheel() {
+            items.forEach((item, i) => {
+                const startAngle = i * sliceAngle - Math.PI/2 - sliceAngle/2;
+                const endAngle = startAngle + sliceAngle;
+                const grad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+                grad.addColorStop(0, "#fff");
+                grad.addColorStop(1, colors[i]);
+                ctx.beginPath(); ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.fillStyle = grad; ctx.fill();
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke();
+                ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(startAngle + sliceAngle/2);
+                ctx.fillStyle = "#5A5A5A"; ctx.font = "bold 28px PingFang TC"; ctx.textAlign = "right";
+                ctx.fillText(item.n, radius - 40, 10); ctx.restore();
+            });
+        }
+
+        // 超級浮誇連續煙火特效
+        function superCelebration() {
+            const duration = 4000; // 持續 4 秒
+            const end = Date.now() + duration;
+
+            (function frame() {
+                // 發射左側禮炮
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0, y: 0.6 },
+                    colors: ['#FFD700', '#FF1493', '#FFFFFF']
+                });
+                // 發射右側禮炮
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1, y: 0.6 },
+                    colors: ['#FF0000', '#FFD700', '#FFA500']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+
+            // 額外的全螢幕大爆炸
+            setTimeout(() => {
+                confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 }, ticks: 200, gravity: 0.8, colors: ['#FFD700', '#FFFFFF', '#E63946'] });
+            }, 500);
+            setTimeout(() => {
+                confetti({ particleCount: 100, spread: 120, origin: { y: 0.3 }, colors: ['#FF69B4', '#FFD700'] });
+            }, 1200);
+        }
+
+        window.onload = function() {
+            drawWheel();
+            const saved = localStorage.getItem('bershou_v_super_fire');
+            if (saved) {
+                document.getElementById('wheelBox').style.display = 'none';
+                document.getElementById('mainBtn').style.display = 'none';
+                showResult(JSON.parse(saved));
+            }
+        };
+
+        function startSpin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            document.getElementById('wheelBox').classList.add('spinning-glow');
+            const winIdx = Math.floor(Math.random() * items.length);
+            const deg = (360 * 15) + (360 - (winIdx * 72)); 
+            canvas.style.transform = `rotate(${deg}deg)`;
+            
+            setTimeout(() => {
+                superCelebration(); // 觸發超浮誇特效
+                localStorage.setItem('bershou_v_super_fire', JSON.stringify(items[winIdx]));
+                document.getElementById('wheelBox').style.display = 'none';
+                document.getElementById('mainBtn').style.display = 'none';
+                showResult(items[winIdx]);
+                isSpinning = false;
+            }, 4000);
+        }
+
+        function showResult(res) {
+            document.getElementById('product-img').src = getImageUrl(res.i);
+            document.getElementById('product-name').innerText = res.n;
+            document.getElementById('finalLink').href = res.l;
+            document.getElementById('resultBox').style.display = "block";
+            
+            let timer = 172800; 
+            const cd = setInterval(() => {
+                let h = Math.floor(timer/3600); let m = Math.floor((timer%3600)/60); let s = timer%60;
+                document.getElementById('countdown').innerText = `${h<10?'0':''}${h}:${m<10?'0':''}${m}:${s<10?'0':''}${s}`;
+                if (timer <= 0) clearInterval(cd);
+                timer--;
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
